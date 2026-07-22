@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S24 — Gemini I: analizamos una imagen juntos · IA en primarIA</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --dark-blue: #0d2244;
+  --mid-blue: #1a3a6e;
+  --blue: #2563c0;
+  --amber: #f59e0b;
+  --amber-light: #fef3c7;
+  --amber-pale: #fffbeb;
+  --white: #ffffff;
+  --grey-light: #f1f5f9;
+  --grey-text: #94a3b8;
+  --red-alert: #dc2626;
+  --green: #16a34a;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--dark-blue);
+  color: var(--white);
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ===== ALERT BAR ===== */
+.alert-bar {
+  position: fixed; top: 0; left: 0; right: 0;
+  background: var(--red-alert);
+  color: var(--white);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 6px 10px;
+  z-index: 1000;
+  letter-spacing: 0.02em;
+}
+
+/* ===== SCREEN SYSTEM ===== */
+.screen {
+  display: none;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 42px 0 0 0;
+}
+.screen.active { display: flex; }
+
+/* ===== TOP NAV ===== */
+.top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 24px;
+  background: rgba(13,34,68,0.95);
+  border-bottom: 2px solid var(--amber);
+}
+.top-nav .btn-back,
+.top-nav .btn-home {
+  background: none; border: none; color: var(--amber);
+  font-size: 1rem; cursor: pointer; font-family: 'Nunito', sans-serif;
+  font-weight: 700; padding: 4px 10px; border-radius: 6px;
+  transition: background 0.2s;
+}
+.top-nav .btn-back:hover,
+.top-nav .btn-home:hover { background: rgba(245,158,11,0.15); }
+.top-nav .phase-title {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.15rem;
+  color: var(--white);
+}
+
+/* ===== PHASE TABS ===== */
+.phase-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 24px;
+  background: var(--mid-blue);
+  flex-wrap: wrap;
+}
+.phase-tabs button {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--grey-text);
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.phase-tabs button:hover { background: rgba(245,158,11,0.2); color: var(--amber); }
+.phase-tabs button.active-tab {
+  background: var(--amber);
+  color: var(--dark-blue);
+  border-color: var(--amber);
+}
+
+/* ===== CONTENT ===== */
+.content {
+  flex: 1;
+  padding: 20px 32px 20px;
+  overflow-y: auto;
+  max-height: calc(100vh - 170px);
+}
+
+/* ===== TIMER ===== */
+.timer-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--mid-blue);
+  border-radius: 10px;
+  padding: 10px 18px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(245,158,11,0.3);
+}
+.timer-display {
+  font-family: 'Baloo 2', cursive;
+  font-size: 2rem;
+  color: var(--amber);
+  min-width: 90px;
+}
+.timer-label {
+  font-size: 0.85rem;
+  color: var(--grey-text);
+}
+.timer-btns { display: flex; gap: 6px; margin-left: auto; }
+.timer-btns button {
+  background: var(--amber);
+  color: var(--dark-blue);
+  border: none;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.timer-btns button:hover { opacity: 0.85; }
+.timer-btns button.btn-stop { background: var(--red-alert); color: var(--white); }
+
+/* ===== CARDS ===== */
+.card {
+  background: rgba(255,255,255,0.06);
+  border-radius: 12px;
+  padding: 18px 22px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.card h3 {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.2rem;
+  color: var(--amber);
+  margin-bottom: 8px;
+}
+.card p, .card li {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: rgba(255,255,255,0.9);
+}
+.card ul { padding-left: 20px; }
+.card li { margin-bottom: 6px; }
+
+/* ===== TEACHER NOTE ===== */
+.teacher-note {
+  background: rgba(245,158,11,0.08);
+  border: 2px solid var(--amber);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 14px 0;
+}
+.teacher-note .note-header {
+  font-family: 'Baloo 2', cursive;
+  font-size: 0.95rem;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+.teacher-note p {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: rgba(255,255,255,0.85);
+}
+
+/* ===== REVEALABLE ===== */
+.reveal-btn {
+  background: var(--blue);
+  color: var(--white);
+  border: none;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 10px 0;
+  transition: background 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.reveal-btn:hover { background: #1d4ed8; }
+.reveal-content {
+  display: none;
+  background: rgba(37,99,192,0.12);
+  border-left: 4px solid var(--blue);
+  border-radius: 0 8px 8px 0;
+  padding: 14px 18px;
+  margin: 8px 0 14px;
+  animation: fadeIn 0.3s;
+}
+.reveal-content.visible { display: block; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===== STEP LIST ===== */
+.step-list { counter-reset: step; }
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 10px;
+}
+.step-num {
+  background: var(--amber);
+  color: var(--dark-blue);
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.3rem;
+  font-weight: 700;
+  width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.step-text { flex: 1; }
+.step-text strong { color: var(--amber); }
+.step-text p { font-size: 0.95rem; line-height: 1.55; }
+.step-text .step-sub { font-size: 0.85rem; color: var(--grey-text); margin-top: 4px; }
+
+/* ===== COLUMNS ===== */
+.three-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+.col-card {
+  background: rgba(255,255,255,0.06);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  border-top: 4px solid var(--amber);
+}
+.col-card .col-emoji { font-size: 2.5rem; margin-bottom: 8px; }
+.col-card h4 {
+  font-family: 'Baloo 2', cursive;
+  color: var(--amber);
+  font-size: 1.15rem;
+  margin-bottom: 6px;
+}
+.col-card p { font-size: 0.9rem; color: rgba(255,255,255,0.8); }
+
+/* ===== PORTADA ===== */
+.portada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 40px 30px;
+  flex: 1;
+}
+.portada .project-badge {
+  background: var(--amber);
+  color: var(--dark-blue);
+  font-family: 'Baloo 2', cursive;
+  font-size: 1rem;
+  padding: 6px 22px;
+  border-radius: 30px;
+  margin-bottom: 14px;
+  letter-spacing: 0.02em;
+}
+.portada h1 {
+  font-family: 'Baloo 2', cursive;
+  font-size: 2.8rem;
+  color: var(--white);
+  line-height: 1.15;
+  margin-bottom: 6px;
+}
+.portada .session-num {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.4rem;
+  color: var(--amber);
+  margin-bottom: 18px;
+}
+.portada .meta {
+  font-size: 0.95rem;
+  color: var(--grey-text);
+  margin-bottom: 6px;
+}
+.portada .enter-btn {
+  background: var(--amber);
+  color: var(--dark-blue);
+  border: none;
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.3rem;
+  padding: 14px 40px;
+  border-radius: 14px;
+  cursor: pointer;
+  margin-top: 28px;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 20px rgba(245,158,11,0.3);
+}
+.portada .enter-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(245,158,11,0.4); }
+
+/* ===== MENU GRID ===== */
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 0 20px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+.menu-card {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 14px;
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.menu-card:hover {
+  background: rgba(245,158,11,0.1);
+  border-color: var(--amber);
+  transform: translateY(-2px);
+}
+.menu-card .menu-emoji { font-size: 2rem; flex-shrink: 0; }
+.menu-card .menu-info h3 {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1rem;
+  color: var(--amber);
+}
+.menu-card .menu-info p {
+  font-size: 0.8rem;
+  color: var(--grey-text);
+}
+
+/* ===== VIDEO BUTTON ===== */
+.video-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--red-alert);
+  color: var(--white);
+  text-decoration: none;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 10px 20px;
+  border-radius: 10px;
+  margin: 8px 0;
+  transition: opacity 0.2s;
+}
+.video-btn:hover { opacity: 0.85; }
+
+/* ===== HIGHLIGHT BOX ===== */
+.highlight {
+  background: rgba(245,158,11,0.1);
+  border-left: 4px solid var(--amber);
+  border-radius: 0 8px 8px 0;
+  padding: 14px 18px;
+  margin: 12px 0;
+}
+.highlight p { color: rgba(255,255,255,0.9); font-size: 1rem; }
+.highlight strong { color: var(--amber); }
+
+/* ===== LICENSE ===== */
+.license {
+  text-align: center;
+  padding: 10px 20px;
+  font-size: 0.65rem;
+  color: rgba(148,163,184,0.7);
+  border-top: 1px solid rgba(255,255,255,0.05);
+  margin-top: auto;
+}
+.license-full {
+  text-align: center;
+  padding: 12px 20px;
+  font-size: 0.7rem;
+  color: rgba(148,163,184,0.7);
+  line-height: 1.6;
+}
+
+/* ===== BIG QUESTION ===== */
+.big-question {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.8rem;
+  color: var(--amber);
+  text-align: center;
+  padding: 24px;
+  margin: 16px 0;
+  background: rgba(245,158,11,0.08);
+  border-radius: 16px;
+  border: 2px dashed var(--amber);
+}
+</style>
+</head>
+<body>
+
+<!-- ALERT BAR -->
+<div class="alert-bar">
+  🔇 Sin hablar mientras se proyecta &nbsp;·&nbsp; ✋ Levanta la mano para preguntar &nbsp;·&nbsp; 🔒 La contraseña NO se dice en voz alta
+</div>
+
+<!-- ============ PORTADA ============ -->
+<div class="screen active" id="portada">
+  <div class="portada">
+    <div class="project-badge">IA en primarIA</div>
+    <p class="session-num">Sesión 24</p>
+    <h1>🔍 Gemini I: analizamos<br>una imagen juntos 🖼️</h1>
+    <p class="meta">CEIP San Fernando · Fuente del Rey · Dos Hermanas (Sevilla)</p>
+    <p class="meta">5.º y 6.º de Primaria · Tercer trimestre · 50 min</p>
+    <p class="meta" style="margin-top:8px;">🤖📸👁️❓💬🧠</p>
+    <button class="enter-btn" onclick="goTo('menu')">▶ Empezar</button>
+  </div>
+  <div class="license-full">
+    © Luis Gómez Peñalver · CEIP San Fernando, Fuente del Rey, Dos Hermanas (Sevilla) · 2026<br>
+    Proyecto IA en primarIA · Este material se distribuye bajo licencia CC BY-NC-SA 4.0
+  </div>
+</div>
+
+<!-- ============ MENÚ PRINCIPAL ============ -->
+<div class="screen" id="menu">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo('portada')">← Portada</button>
+    <span class="phase-title">📋 Menú de fases</span>
+    <span></span>
+  </div>
+  <div class="content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+    <div class="menu-grid">
+      <div class="menu-card" onclick="goTo('fase0')">
+        <span class="menu-emoji">🔑</span>
+        <div class="menu-info"><h3>Fase 0</h3><p>Credenciales y encendido · 5 min</p></div>
+      </div>
+      <div class="menu-card" onclick="goTo('fase1')">
+        <span class="menu-emoji">🖥️</span>
+        <div class="menu-info"><h3>Fase 1</h3><p>Primer acceso · 12 min</p></div>
+      </div>
+      <div class="menu-card" onclick="goTo('fase2')">
+        <span class="menu-emoji">📸</span>
+        <div class="menu-info"><h3>Fase 2</h3><p>Análisis conjunto · 10 min</p></div>
+      </div>
+      <div class="menu-card" onclick="goTo('fase3')">
+        <span class="menu-emoji">🔍</span>
+        <div class="menu-info"><h3>Fase 3</h3><p>Análisis individual · 13 min</p></div>
+      </div>
+      <div class="menu-card" onclick="goTo('fase4')">
+        <span class="menu-emoji">🗣️</span>
+        <div class="menu-info"><h3>Fase 4</h3><p>Puesta en común · 8 min</p></div>
+      </div>
+      <div class="menu-card" onclick="goTo('fase5')">
+        <span class="menu-emoji">🔒</span>
+        <div class="menu-info"><h3>Fase 5</h3><p>Cierre y apagado · 2 min</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="license">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ============ FASE 0 ============ -->
+<div class="screen" id="fase0">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo('menu')">← Volver</button>
+    <span class="phase-title">🔑 Fase 0 — Credenciales y encendido</span>
+    <button class="btn-home" onclick="goTo('menu')">🏠</button>
+  </div>
+  <div class="phase-tabs" id="tabs-fase0"></div>
+  <div class="content">
+    <div class="timer-bar">
+      <div>
+        <div class="timer-display" id="timer0">05:00</div>
+        <div class="timer-label">Tiempo de esta fase</div>
+      </div>
+      <div class="timer-btns">
+        <button onclick="startTimer('timer0', 300)">▶ Iniciar</button>
+        <button onclick="pauseTimer('timer0')">⏸ Pausa</button>
+        <button class="btn-stop" onclick="resetTimer('timer0', 300)">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📋 ¿Qué vamos a hacer hoy?</h3>
+      <p>Hoy vais a usar vuestra cuenta del colegio para entrar en <strong>Gemini</strong>, una inteligencia artificial de Google que puede describir imágenes. Le vamos a enseñar una foto y vamos a descubrir: <strong>¿qué ve? ¿Qué no ve? ¿Qué se inventa?</strong></p>
+    </div>
+
+    <div class="card">
+      <h3>🔑 Vuestras tarjetas</h3>
+      <p>Ahora os voy a repartir una tarjeta con vuestro <strong>usuario</strong> y vuestra <strong>contraseña</strong>. Esta contraseña es la misma de Séneca y PASEN. Es un dato personal, así que:</p>
+      <br>
+      <p>🚫 No se dice en voz alta.</p>
+      <p>🚫 No se enseña a nadie.</p>
+      <p>🚫 No se copia en ningún papel que no sea la tarjeta.</p>
+    </div>
+
+    <div class="teacher-note">
+      <div class="note-header">💡 Nota docente</div>
+      <p>Repartir las tarjetas boca abajo. Los portátiles deben estar ya encendidos con el navegador abierto en accounts.google.com. Comprobar que no hay sesiones anteriores abiertas. Los dos portátiles de reserva deben tener la sesión del docente ya iniciada por si hay bloqueos de contraseña.</p>
+    </div>
+  </div>
+  <div class="license">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ============ FASE 1 ============ -->
+<div class="screen" id="fase1">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo('fase0')">← Volver</button>
+    <span class="phase-title">🖥️ Fase 1 — Primer acceso</span>
+    <button class="btn-home" onclick="goTo('menu')">🏠</button>
+  </div>
+  <div class="phase-tabs" id="tabs-fase1"></div>
+  <div class="content">
+    <div class="timer-bar">
+      <div>
+        <div class="timer-display" id="timer1">12:00</div>
+        <div class="timer-label">Tiempo de esta fase</div>
+      </div>
+      <div class="timer-btns">
+        <button onclick="startTimer('timer1', 720)">▶ Iniciar</button>
+        <button onclick="pauseTimer('timer1')">⏸ Pausa</button>
+        <button class="btn-stop" onclick="resetTimer('timer1', 720)">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🖥️ Paso a paso — Seguid la pantalla</h3>
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-text"><p><strong>Abre el navegador</strong> (Chrome).</p><p class="step-sub">Si ves una cuenta anterior, pulsa "Usar otra cuenta".</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-text"><p><strong>Escribe tu usuario completo</strong>, tal como aparece en la tarjeta:</p><p class="step-sub" style="color:var(--amber);font-size:1.1rem;font-weight:700;">tuusuario@g.educaand.es</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-text"><p><strong>Escribe la contraseña</strong> de tu tarjeta.</p><p class="step-sub">⚠️ Si el sistema pide cambiarla, NO la cambies. Avisa al profe.</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-text"><p><strong>Acepta la pantalla de bienvenida</strong> si aparece.</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-text"><p>Ve a <strong>gemini.google.com</strong></p><p class="step-sub">Comprueba arriba a la izquierda que aparece tu cuenta del cole, no una personal.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <p>✅ Cuando veas la pantalla de Gemini con tu cuenta, <strong>levanta la mano</strong> y espera.</p>
+    </div>
+
+    <div class="teacher-note">
+      <div class="note-header">💡 Nota docente</div>
+      <p>Ir paso a paso esperando a que todo el grupo complete cada acción. Las tutoras circulan resolviendo bloqueos. Si un alumno/a no puede entrar (contraseña caducada, error), que use uno de los portátiles de reserva. El objetivo de esta fase es doble: acceder Y entender que esta cuenta es institucional.</p>
+    </div>
+  </div>
+  <div class="license">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ============ FASE 2 ============ -->
+<div class="screen" id="fase2">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo('fase1')">← Volver</button>
+    <span class="phase-title">📸 Fase 2 — Análisis conjunto</span>
+    <button class="btn-home" onclick="goTo('menu')">🏠</button>
+  </div>
+  <div class="phase-tabs" id="tabs-fase2"></div>
+  <div class="content">
+    <div class="timer-bar">
+      <div>
+        <div class="timer-display" id="timer2">10:00</div>
+        <div class="timer-label">Tiempo de esta fase</div>
+      </div>
+      <div class="timer-btns">
+        <button onclick="startTimer('timer2', 600)">▶ Iniciar</button>
+        <button onclick="pauseTimer('timer2')">⏸ Pausa</button>
+        <button class="btn-stop" onclick="resetTimer('timer2', 600)">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📝 Antes de preguntarle a la IA…</h3>
+      <p>Mirad la fotografía que está en la pantalla. En vuestra <strong>hoja de registro</strong>, anotad:</p>
+      <br>
+      <p>👁️ <strong>Tres cosas</strong> que veis en la imagen.</p>
+      <p>🤫 <strong>Una cosa</strong> que solo vosotros podéis saber porque estuvisteis allí.</p>
+    </div>
+
+    <div class="big-question">¿Qué va a ver la IA? ¿Y qué NO va a poder ver?</div>
+
+    <div class="card">
+      <h3>🤖 Primera pregunta a Gemini</h3>
+      <p>Ahora le vamos a subir la foto y escribir:</p>
+      <div class="highlight">
+        <p style="font-size:1.3rem;font-weight:700;color:var(--amber);">"Describe esta imagen"</p>
+      </div>
+      <p>Escuchemos su respuesta y comparemos con lo que habéis anotado.</p>
+    </div>
+
+    <button class="reveal-btn" onclick="toggleReveal('reveal-q2')">🎯 Mostrar la segunda pregunta</button>
+    <div class="reveal-content" id="reveal-q2">
+      <p style="font-size:1.1rem;"><strong>Segunda pregunta</strong> (la elegimos entre todos):</p>
+      <p>Tiene que ser una pregunta que necesite <strong>interpretar</strong> lo que pasa en la foto, no solo describirla. Por ejemplo:</p>
+      <br>
+      <p>💬 "¿Qué crees que ha pasado aquí?"</p>
+      <p>💬 "¿Quién ha dejado esto así?"</p>
+      <p>💬 "¿Para qué se usa este sitio?"</p>
+    </div>
+
+    <button class="reveal-btn" onclick="toggleReveal('reveal-momento')">⚡ Momento didáctico</button>
+    <div class="reveal-content" id="reveal-momento">
+      <p>Cuando la IA conteste a la segunda pregunta, es probable que <strong>se invente una historia</strong> que suene convincente. Ese es el momento: la IA no miente a propósito, pero cuando le falta información, <strong>rellena los huecos</strong> con lo que suele acompañar a imágenes parecidas.</p>
+      <br>
+      <p style="color:var(--amber);font-weight:700;">No mira. Calcula.</p>
+    </div>
+
+    <div class="teacher-note">
+      <div class="note-header">💡 Nota docente</div>
+      <p>Leer la respuesta en voz alta. Pedir al alumnado que levante la mano si la IA ha acertado algo de su lista, y de nuevo si ha dicho algo que no era cierto. La segunda pregunta la dicta el grupo; si no surge ninguna, usar "¿Qué crees que ha pasado aquí?".</p>
+    </div>
+  </div>
+  <div class="license">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ============ FASE 3 ============ -->
+<div class="screen" id="fase3">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo('fase2')">← Volver</button>
+    <span class="phase-title">🔍 Fase 3 — Análisis individual</span>
+    <button class="btn-home" onclick="goTo('menu')">🏠</button>
+  </div>
+  <div class="phase-tabs" id="tabs-fase3"></div>
+  <div class="content">
+    <div class="timer-bar">
+      <div>
+        <div class="timer-display" id="timer3">13:00</div>
+        <div class="timer-label">Tiempo de esta fase</div>
+      </div>
+      <div class="timer-btns">
+        <button onclick="startTimer('timer3', 780)">▶ Iniciar</button>
+        <button onclick="pauseTimer('timer3')">⏸ Pausa</button>
+        <button class="btn-stop" onclick="resetTimer('timer3', 780)">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔍 Ahora, cada uno con su portátil</h3>
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-text"><p>Abre <strong>Classroom</strong> en otra pestaña y descarga la fotografía.</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-text"><p>Vuelve a <strong>gemini.google.com</strong> y sube la imagen (icono 📎).</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-text"><p>Escribe las <strong>mismas dos preguntas</strong> que hemos hecho en la pantalla grande.</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-text"><p><strong>Compara</strong> con tu grupo: ¿ha respondido lo mismo en todos los portátiles?</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-text"><p>En la hoja de registro, anotad <strong>la diferencia más llamativa</strong> entre las respuestas del grupo.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="highlight">
+      <p>⚠️ <strong>Solo</strong> se trabaja con la imagen y las dos preguntas acordadas. No se escribe nada personal en el chat.</p>
+    </div>
+
+    <button class="reveal-btn" onclick="toggleReveal('reveal-descubrimiento')">🧠 ¿Por qué las respuestas son distintas?</button>
+    <div class="reveal-content" id="reveal-descubrimiento">
+      <p>Gemini no guarda una respuesta fija para cada imagen. Cada vez que le preguntas, <strong>genera una respuesta nueva</strong> eligiendo las palabras más probables. Es como si cada vez tirara los dados: el resultado es parecido, pero nunca idéntico.</p>
+      <br>
+      <p>Esto se llama <strong>generación de texto probabilística</strong>. Y es la razón por la que no podéis copiar una respuesta de la IA y decir que es "la verdad".</p>
+    </div>
+
+    <div class="teacher-note">
+      <div class="note-header">💡 Nota docente</div>
+      <p>Circular por los grupos. Los problemas más frecuentes: la imagen no se sube (probar arrastrándola), Gemini pide verificar la cuenta (cerrar sesión y volver a entrar). Si un portátil no funciona, dos alumnos comparten. La comparación de respuestas distintas es el hallazgo más valioso de la fase.</p>
+    </div>
+  </div>
+  <div class="license">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ============ FASE 4 ============ -->
+<div class="screen" id="fase4">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo('fase3')">← Volver</button>
+    <span class="phase-title">🗣️ Fase 4 — Puesta en común</span>
+    <button class="btn-home" onclick="goTo('menu')">🏠</button>
+  </div>
+  <div class="phase-tabs" id="tabs-fase4"></div>
+  <div class="content">
+    <div class="timer-bar">
+      <div>
+        <div class="timer-display" id="timer4">08:00</div>
+        <div class="timer-label">Tiempo de esta fase</div>
+      </div>
+      <div class="timer-btns">
+        <button onclick="startTimer('timer4', 480)">▶ Iniciar</button>
+        <button onclick="pauseTimer('timer4')">⏸ Pausa</button>
+        <button class="btn-stop" onclick="resetTimer('timer4', 480)">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Tres columnas en la pizarra</h3>
+      <p>Cada grupo aporta <strong>un ejemplo</strong> a cada columna:</p>
+    </div>
+
+    <div class="three-cols">
+      <div class="col-card">
+        <div class="col-emoji">👁️</div>
+        <h4>Lo que vio</h4>
+        <p>Cosas que la IA describió correctamente</p>
+      </div>
+      <div class="col-card">
+        <div class="col-emoji">🚫</div>
+        <h4>Lo que no podía ver</h4>
+        <p>Cosas que solo sabemos nosotros</p>
+      </div>
+      <div class="col-card">
+        <div class="col-emoji">🤥</div>
+        <h4>Lo que se inventó</h4>
+        <p>Cosas que la IA dijo pero no eran ciertas</p>
+      </div>
+    </div>
+
+    <button class="reveal-btn" onclick="toggleReveal('reveal-conclusion')">💡 Mostrar la conclusión</button>
+    <div class="reveal-content" id="reveal-conclusion">
+      <div class="big-question" style="font-size:1.4rem;">
+        Gemini no <em>mira</em>. <strong>Calcula</strong> qué palabras suelen acompañar a imágenes parecidas.<br><br>Cuando le falta información, <strong>no calla: rellena.</strong>
+      </div>
+    </div>
+
+    <div class="teacher-note">
+      <div class="note-header">💡 Nota docente</div>
+      <p>Escribir las tres columnas en la pizarra blanca o proyectar una tabla. Conducir hacia la conclusión sin darla directamente: "¿Por qué se inventa cosas? ¿Lo hace a propósito?". El concepto de que "no mira, calcula" es la idea central de la sesión. Conectar con lo que ya aprendieron en Teachable Machine: la máquina trabaja con patrones, no con comprensión.</p>
+    </div>
+  </div>
+  <div class="license">© Luis Gómez Peñalver · IA en primarIA · CEIP San Fernando · CC BY-NC-SA 4.0</div>
+</div>
+
+<!-- ============ FASE 5 ============ -->
+<div class="screen" id="fase5">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo('fase4')">← Volver</button>
+    <span class="phase-title">🔒 Fase 5 — Cierre y apagado</span>
+    <button class="btn-home" onclick="goTo('menu')">🏠</button>
+  </div>
+  <div class="phase-tabs" id="tabs-fase5"></div>
+  <div class="content">
+    <div class="timer-bar">
+      <div>
+        <div class="timer-display" id="timer5">02:00</div>
+        <div class="timer-label">Tiempo de esta fase</div>
+      </div>
+      <div class="timer-btns">
+        <button onclick="startTimer('timer5', 120)">▶ Iniciar</button>
+        <button onclick="pauseTimer('timer5')">⏸ Pausa</button>
+        <button class="btn-stop" onclick="resetTimer('timer5', 120)">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🔒 Antes de salir</h3>
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-text"><p><strong>Cierra sesión</strong> en Gemini y en Google: icono de tu cuenta (arriba a la derecha) → Cerrar sesión.</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-text"><p><strong>Devuelve la tarjeta</strong> de acceso al docente.</p></div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-text"><p><strong>Entrega la hoja de registro</strong> del grupo.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>✏️ Frase para el portafolio</h3>
+      <div class="big-question" style="font-size:1.5rem;">
+        "Gemini no sabía que…"
+      </div>
+      <p style="text-align:center; color:var(--grey-text); margin-top:8px;">Cada uno escribe su frase en el portafolio individual.</p>
+    </div>
+
+    <div class="highlight">
+      <p>📌 <strong>La próxima sesión (S25)</strong> seguiremos usando Gemini, esta vez para escribir con la IA y revisar lo que produce. Las tarjetas se guardan en el aula.</p>
+    </div>
+
+    <div class="teacher-note">
+      <div class="note-header">💡 Nota docente</div>
+      <p>Comprobar el cierre de sesión portátil por portátil. Recoger todas las tarjetas y guardarlas en un sobre para la S25. Recoger las hojas de registro para el portafolio del docente.</p>
+    </div>
+  </div>
+  <div class="license-full" style="margin-top:auto;">
+    © Luis Gómez Peñalver · CEIP San Fernando, Fuente del Rey, Dos Hermanas (Sevilla) · 2026<br>
+    Proyecto IA en primarIA · Este material se distribuye bajo licencia CC BY-NC-SA 4.0
+  </div>
+</div>
+
+<!-- ============ JAVASCRIPT ============ -->
+<script>
+// Navigation
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  updateTabs(id);
+  window.scrollTo(0, 0);
+}
+
+// Phase tabs
+const phases = [
+  { id: 'fase0', label: 'F0 · 🔑' },
+  { id: 'fase1', label: 'F1 · 🖥️' },
+  { id: 'fase2', label: 'F2 · 📸' },
+  { id: 'fase3', label: 'F3 · 🔍' },
+  { id: 'fase4', label: 'F4 · 🗣️' },
+  { id: 'fase5', label: 'F5 · 🔒' },
+];
+
+function updateTabs(activeId) {
+  document.querySelectorAll('.phase-tabs').forEach(container => {
+    container.innerHTML = '';
+    phases.forEach(p => {
+      const btn = document.createElement('button');
+      btn.textContent = p.label;
+      btn.onclick = () => goTo(p.id);
+      if (p.id === activeId) btn.classList.add('active-tab');
+      container.appendChild(btn);
+    });
+  });
+}
+
+// Initialize tabs
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.phase-tabs').forEach(container => {
+    phases.forEach(p => {
+      const btn = document.createElement('button');
+      btn.textContent = p.label;
+      btn.onclick = () => goTo(p.id);
+      container.appendChild(btn);
+    });
+  });
+});
+
+// Timers
+const timers = {};
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function startTimer(id, totalSeconds) {
+  if (timers[id] && timers[id].running) return;
+  const el = document.getElementById(id);
+  if (!timers[id]) timers[id] = { remaining: totalSeconds, running: false, interval: null };
+  timers[id].running = true;
+  timers[id].interval = setInterval(() => {
+    timers[id].remaining--;
+    el.textContent = formatTime(timers[id].remaining);
+    if (timers[id].remaining <= 0) {
+      clearInterval(timers[id].interval);
+      timers[id].running = false;
+      el.textContent = '00:00';
+      el.style.color = '#dc2626';
+    } else if (timers[id].remaining <= 60) {
+      el.style.color = '#dc2626';
+    }
+  }, 1000);
+}
+
+function pauseTimer(id) {
+  if (timers[id]) {
+    clearInterval(timers[id].interval);
+    timers[id].running = false;
+  }
+}
+
+function resetTimer(id, totalSeconds) {
+  pauseTimer(id);
+  const el = document.getElementById(id);
+  timers[id] = { remaining: totalSeconds, running: false, interval: null };
+  el.textContent = formatTime(totalSeconds);
+  el.style.color = 'var(--amber)';
+}
+
+// Reveal content
+function toggleReveal(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('visible');
+}
+</script>
+</body>
+</html>
